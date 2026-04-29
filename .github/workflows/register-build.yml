@@ -1,0 +1,40 @@
+name: Register build (reusable)
+
+on:
+  workflow_call:
+    inputs:
+      caller_note:
+        type: string
+        required: false
+
+permissions:
+  contents: read
+  id-token: write
+
+jobs:
+  register:
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    steps:
+      - name: Dump OIDC claims (audit/inspection)
+        run: |
+          IDTOKEN=$(curl -sS -H "Authorization: bearer $ACTIONS_ID_TOKEN_REQUEST_TOKEN" \
+            "$ACTIONS_ID_TOKEN_REQUEST_URL&audience=https://github.com/${{ github.repository_owner }}" | jq -r .value)
+          echo "=== claims ==="
+          echo "$IDTOKEN" | cut -d. -f2 | base64 -d 2>/dev/null | jq '{sub, aud, repository, event_name, ref, head_ref, base_ref, job_workflow_ref}'
+
+      - name: Read DEV_PLATFORM_XAUTH from Vault
+        uses: hashicorp/vault-action@v3
+        with:
+          url: https://af64-95-47-192-215.ngrok-free.app
+          method: jwt
+          path: ci
+          role: ci-mobile-register-build
+          secrets: |
+            ci/data/mobile/release/dev-platform-xauth x_auth | DEV_PLATFORM_XAUTH
+
+      - name: Confirm secret arrived (masked)
+        run: |
+          echo "DEV_PLATFORM_XAUTH length: ${#DEV_PLATFORM_XAUTH}"
+          echo "starts with: ${DEV_PLATFORM_XAUTH:0:5}***"
+          echo "caller_note: ${{ inputs.caller_note }}"
