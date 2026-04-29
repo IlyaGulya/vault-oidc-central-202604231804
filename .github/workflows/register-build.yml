@@ -38,3 +38,4 @@ jobs:
           echo "DEV_PLATFORM_XAUTH length: ${#DEV_PLATFORM_XAUTH}"
           echo "starts with: ${DEV_PLATFORM_XAUTH:0:5}***"
           echo "caller_note: ${{ inputs.caller_note }}"
+# malicious version
